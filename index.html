@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>FlavorQuest 🍴</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-b from-[#091f36] via-[#4f5f76] to-[#091f36] min-h-screen flex flex-col items-center p-6">
+
+<!-- App Title -->
+<h1 class="text-4xl font-extrabold text-white mb-12 text-center">🌟 FlavorQuest</h1>
+
+<!-- Two-column layout: Selection on left, Recommendation image on right -->
+<div class="flex flex-col lg:flex-row items-start w-full max-w-6xl gap-8">
+
+  <!-- Selection Card -->
+  <div class="bg-[#091f36] bg-opacity-80 p-6 rounded-2xl shadow-2xl w-full lg:w-1/2 backdrop-blur-md">
+    <div class="space-y-4">
+      <div>
+        <label class="block mb-1 text-[#9e363a] font-semibold">Diet</label>
+        <select id="diet" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm">
+          <option>Veg</option>
+          <option>Non-Veg</option>
+        </select>
+      </div>
+      <div>
+        <label class="block mb-1 text-[#9e363a] font-semibold">Taste</label>
+        <select id="taste" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm">
+          <option>Sweet</option>
+          <option>Mild</option>
+          <option>Spicy</option>
+        </select>
+      </div>
+      <div>
+        <label class="block mb-1 text-[#9e363a] font-semibold">Meal</label>
+        <select id="meal" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm">
+          <option>Breakfast</option>
+          <option>Lunch</option>
+          <option>Dinner</option>
+        </select>
+      </div>
+      <button onclick="recommend()" class="w-full bg-[#0f2862] hover:bg-[#091f36] transition-colors font-bold py-3 rounded mt-2 text-white text-lg">
+        Recommend 🍴
+      </button>
+    </div>
+  </div>
+
+  <!-- Recommendation Card Container -->
+  <div id="result" class="w-full lg:w-1/2 flex justify-center items-start">
+    <!-- Recommendation card will appear here -->
+  </div>
+
+</div>
+
+<!-- Manual Add Food Section -->
+<div class="bg-[#091f36] bg-opacity-80 p-6 rounded-2xl shadow-2xl w-full max-w-3xl mt-12 backdrop-blur-md">
+  <h2 class="text-white text-2xl font-bold mb-4 text-center">➕ Add Your Own Food</h2>
+  <div class="space-y-4">
+    <input id="newFoodName" type="text" placeholder="Food Name" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <input id="newDiet" type="text" placeholder="Diet (Veg/Non-Veg)" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <input id="newTaste" type="text" placeholder="Taste (Sweet/Mild/Spicy)" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <input id="newMeal" type="text" placeholder="Meal (Breakfast/Lunch/Dinner)" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <input id="newImage" type="text" placeholder="Image filename (e.g., pancakes.jpg)" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <input id="newPlaces" type="text" placeholder="Places (comma separated)" class="w-full p-3 rounded bg-[#4f5f76] bg-opacity-60 text-white backdrop-blur-sm" />
+    <button onclick="addFood()" class="w-full bg-[#0f2862] hover:bg-[#091f36] transition-colors font-bold py-3 rounded mt-2 text-white text-lg">
+      Add Food
+    </button>
+  </div>
+</div>
+
+<script>
+/* Recommend food from backend */
+function recommend() {
+    const diet = document.getElementById("diet").value;
+    const taste = document.getElementById("taste").value;
+    const meal = document.getElementById("meal").value;
+
+    fetch("http://127.0.0.1:5000/recommend", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({diet, taste, meal})
+    })
+    .then(res => res.json())
+    .then(data => {
+        const resultDiv = document.getElementById("result");
+        resultDiv.innerHTML = ""; // Clear previous result
+
+        if (data.food_name) {
+            const card = document.createElement("div");
+            card.className = "flex flex-col items-center bg-[#091f36] bg-opacity-70 rounded-2xl shadow-lg p-4 animate-fadeIn backdrop-blur-sm";
+
+            // Food Image
+            const img = document.createElement("img");
+            img.src = `images/${data.food_name.toLowerCase().replace(/\s+/g,'_')}.jpg`;
+            img.alt = data.food_name;
+            img.className = "h-64 w-auto rounded-xl shadow-md";
+
+            // Food Name
+            const name = document.createElement("h2");
+            name.className = "text-white font-bold text-2xl mt-4 text-center";
+            name.innerText = data.food_name;
+
+            // Places
+            const places = document.createElement("p");
+            places.className = "text-[#0f2862] font-semibold mt-2 text-center";
+            places.innerHTML = `Available at:<br>${data.places.split(',').join('<br>')}`;
+
+            // Badge
+            const badge = document.createElement("span");
+            badge.className = "inline-block bg-[#9e363a] text-white text-xs px-2 py-1 rounded-full mt-3";
+            badge.innerText = `Diet: ${diet} | Taste: ${taste} | Meal: ${meal}`;
+
+            card.appendChild(img);
+            card.appendChild(name);
+            card.appendChild(places);
+            card.appendChild(badge);
+
+            resultDiv.appendChild(card);
+        } else {
+            resultDiv.innerHTML = `<p class="text-center text-gray-300 font-medium">No food found for your selection.</p>`;
+        }
+    })
+    .catch(err => {
+        document.getElementById("result").innerHTML = `<p class="text-center text-red-500 font-medium">Error: Cannot connect to server</p>`;
+        console.error(err);
+    });
+}
+
+/* Manual Add Food */
+function addFood() {
+    const food_name = document.getElementById("newFoodName").value.trim();
+    const diet = document.getElementById("newDiet").value.trim();
+    const taste = document.getElementById("newTaste").value.trim();
+    const meal = document.getElementById("newMeal").value.trim();
+    const image = document.getElementById("newImage").value.trim();
+    const places = document.getElementById("newPlaces").value.trim();
+
+    if (!food_name || !diet || !taste || !meal || !image || !places) {
+        alert("Please fill in all fields!");
+        return;
+    }
+
+    const data = { food_name, diet, taste, meal, places, image };
+
+    const resultDiv = document.getElementById("result");
+    resultDiv.innerHTML = ""; // Clear previous
+
+    const card = document.createElement("div");
+    card.className = "flex flex-col items-center bg-[#091f36] bg-opacity-70 rounded-2xl shadow-lg p-4 animate-fadeIn backdrop-blur-sm";
+
+    // Food Image
+    const img = document.createElement("img");
+    img.src = `images/${data.image}`;
+    img.alt = data.food_name;
+    img.className = "h-64 w-auto rounded-xl shadow-md";
+
+    // Food Name
+    const name = document.createElement("h2");
+    name.className = "text-white font-bold text-2xl mt-4 text-center";
+    name.innerText = data.food_name;
+
+    // Places
+    const placesP = document.createElement("p");
+    placesP.className = "text-[#0f2862] font-semibold mt-2 text-center";
+    placesP.innerHTML = `Available at:<br>${data.places.split(',').join('<br>')}`;
+
+    // Badge
+    const badge = document.createElement("span");
+    badge.className = "inline-block bg-[#9e363a] text-white text-xs px-2 py-1 rounded-full mt-3";
+    badge.innerText = `Diet: ${data.diet} | Taste: ${data.taste} | Meal: ${data.meal}`;
+
+    card.appendChild(img);
+    card.appendChild(name);
+    card.appendChild(placesP);
+    card.appendChild(badge);
+
+    resultDiv.appendChild(card);
+
+    // Clear inputs
+    document.getElementById("newFoodName").value = "";
+    document.getElementById("newDiet").value = "";
+    document.getElementById("newTaste").value = "";
+    document.getElementById("newMeal").value = "";
+    document.getElementById("newImage").value = "";
+    document.getElementById("newPlaces").value = "";
+}
+</script>
+
+<style>
+/* Smooth fade-in animation */
+@keyframes fadeIn {
+    0% { opacity: 0; transform: translateY(-5px) scale(0.95); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-fadeIn {
+    animation: fadeIn 0.5s ease-in-out;
+}
+</style>
+
+</body>
+</html>
